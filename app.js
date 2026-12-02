@@ -243,11 +243,68 @@ class UIController {
   // Read the goal form and save the savings goal
   handleSaveGoal() {}
 
-  // Check that the form inputs are filled in correctly
-  validateInputs() {}
+  // Check that the form inputs are filled in correctly (FR-3, FR-4)
+  validateInputs() {
+    this.clearErrors(["amount", "date", "category"]);
+    let isValid = true;
+
+    const amountText = document.getElementById("amount").value.trim();
+    const amount = Number(amountText);
+    if (amountText === "") {
+      this.showError("amount", "Please enter an amount");
+      isValid = false;
+    } else if (isNaN(amount)) {
+      this.showError("amount", "Amount must be a number");
+      isValid = false;
+    } else if (amount <= 0) {
+      this.showError("amount", "Amount must be greater than 0");
+      isValid = false;
+    } else if (amountText.includes(".") && amountText.split(".")[1].length > 2) {
+      this.showError("amount", "Amount can only have 2 decimal places");
+      isValid = false;
+    }
+
+    if (document.getElementById("date").value === "") {
+      this.showError("date", "Please pick a date");
+      isValid = false;
+    }
+
+    // Only expenses need a category
+    if (this.getType() === "Expense" && document.getElementById("category").value === "") {
+      this.showError("category", "Please pick a category");
+      isValid = false;
+    }
+
+    return isValid;
+  }
 
   // Show an error message under the field that has the problem
-  showError(field, message) {}
+  showError(field, message) {
+    const input = document.getElementById(field);
+    input.classList.add("input-error");
+
+    const error = document.createElement("p");
+    error.id = field + "-error";
+    error.className = "error-message";
+    error.textContent = message;
+    input.after(error);
+  }
+
+  // Remove the error messages and red boxes from these fields
+  clearErrors(fields) {
+    fields.forEach((field) => {
+      document.getElementById(field).classList.remove("input-error");
+      const error = document.getElementById(field + "-error");
+      if (error) {
+        error.remove();
+      }
+    });
+  }
+
+  // Return "Income" or "Expense" depending on which radio button is picked
+  getType() {
+    return document.getElementById("type-income").checked ? "Income" : "Expense";
+  }
 
   // Redraw the summary, list, goal, and category totals
   render() {
