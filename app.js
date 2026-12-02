@@ -231,7 +231,38 @@ class UIController {
   showError(field, message) {}
 
   // Redraw the summary, list, goal, and category totals
-  render() {}
+  render() {
+    this.renderSummary();
+    this.renderCategories();
+  }
+
+  // Show the balance, total income, and total spending (FR-8)
+  renderSummary() {
+    document.getElementById("balance").textContent = this.formatMoney(this.transactionManager.getBalance());
+    document.getElementById("total-income").textContent = this.formatMoney(this.transactionManager.getTotalIncome());
+    document.getElementById("total-spending").textContent = this.formatMoney(this.transactionManager.getTotalSpending());
+  }
+
+  // Show how much was spent in each category, even the ones at $0.00 (FR-9)
+  renderCategories() {
+    const list = document.getElementById("category-totals");
+    list.innerHTML = "";
+
+    const totals = this.transactionManager.getCategoryTotals();
+    for (const category in totals) {
+      const item = document.createElement("li");
+
+      const name = document.createElement("span");
+      name.textContent = category;
+
+      const amount = document.createElement("span");
+      amount.textContent = this.formatMoney(totals[category]);
+
+      item.appendChild(name);
+      item.appendChild(amount);
+      list.appendChild(item);
+    }
+  }
 
   // Turn a number into a money string like $1,200.00 or -$5.00
   formatMoney(amount) {
