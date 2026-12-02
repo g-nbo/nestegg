@@ -210,7 +210,26 @@ class UIController {
   }
 
   // Load saved data, set up event listeners, and draw the page
-  init() {}
+  init() {
+    // Load saved transactions (FR-15)
+    const savedTransactions = this.storageManager.loadTransactions();
+    savedTransactions.forEach((t) => {
+      this.transactionManager.add(t);
+    });
+
+    // Load the saved goal and put it back in the goal form
+    const savedGoal = this.storageManager.loadGoal();
+    if (savedGoal != null) {
+      this.goal = new SavingsGoal(savedGoal.name, savedGoal.amount);
+      document.getElementById("goal-name").value = this.goal.name;
+      document.getElementById("goal-amount").value = this.goal.amount;
+    }
+
+    // Date starts as today (SRS input table)
+    document.getElementById("date").value = this.getToday();
+
+    this.render();
+  }
 
   // Read the form and add a new transaction
   handleAdd() {}
