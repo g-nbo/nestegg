@@ -35,3 +35,38 @@ h2 {
   border-bottom: 3px solid var(--ksu-gold);
   padding-bottom: 4px;
 }
+
+/* Red box and message when an input is wrong */
+.input-error {
+  border: 2px solid #c0392b;
+}
+
+.error-message {
+  color: #c0392b;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+/* Income is green and expenses are red */
+.income {
+  color: #1e8449;
+}
+
+.expense {
+  color: #c0392b;
+}
+
+/* Savings goal progress bar (the JS sets the width) */
+.progress {
+  background-color: var(--ksu-gray);
+  height: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+#goal-progress-bar {
+  background-color: var(--ksu-gold);
+  height: 100%;
+  width: 0%;
+}
