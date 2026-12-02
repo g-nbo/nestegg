@@ -225,14 +225,63 @@ class UIController {
       document.getElementById("goal-amount").value = this.goal.amount;
     }
 
-    // Date starts as today (SRS input table)
-    document.getElementById("date").value = this.getToday();
+    // preventDefault stops the page from reloading if the button is inside a <form>
+    document.getElementById("add-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.handleAdd();
+    });
 
+    // Income has no category, so turn the category box off when Income is picked
+    document.getElementById("type-expense").addEventListener("change", () => this.updateCategoryField());
+    document.getElementById("type-income").addEventListener("change", () => this.updateCategoryField());
+
+    this.resetForm();
     this.render();
   }
 
   // Read the form and add a new transaction
-  handleAdd() {}
+  handleAdd() {
+    if (!this.validateInputs()) {
+      return;
+    }
+
+    const data = {
+      id: String(Date.now()),
+      type: this.getType(),
+      amount: Number(document.getElementById("amount").value),
+      date: document.getElementById("date").value,
+      category: document.getElementById("category").value,
+      note: document.getElementById("note").value.trim(),
+    };
+    this.transactionManager.add(data);
+
+    this.storageManager.saveTransactions(this.transactionManager.getAll());
+    this.resetForm();
+    this.render();
+  }
+
+  // Clear the form so it's ready for the next transaction
+  resetForm() {
+    this.clearErrors(["amount", "date", "category"]);
+    document.getElementById("type-expense").checked = true;
+    document.getElementById("amount").value = "";
+    document.getElementById("date").value = this.getToday(); // date starts as today
+    document.getElementById("category").value = "";
+    document.getElementById("note").value = "";
+    this.updateCategoryField();
+  }
+
+  // Turn the category box off for income and on for expenses
+  updateCategoryField() {
+    const category = document.getElementById("category");
+    if (this.getType() === "Income") {
+      category.value = "";
+      category.disabled = true;
+      this.clearErrors(["category"]);
+    } else {
+      category.disabled = false;
+    }
+  }
 
   // Edit an existing transaction
   handleEdit(id) {}
