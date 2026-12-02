@@ -233,7 +233,42 @@ class UIController {
   // Redraw the summary, list, goal, and category totals
   render() {
     this.renderSummary();
+    this.renderList();
     this.renderCategories();
+  }
+
+  // Show every transaction in the table, newest first (FR-5)
+  renderList() {
+    const rows = document.getElementById("transaction-rows");
+    rows.innerHTML = "";
+
+    const transactions = this.transactionManager.getAll();
+    if (transactions.length === 0) {
+      rows.innerHTML = '<tr><td colspan="6">No transactions yet</td></tr>';
+      return;
+    }
+
+    transactions.forEach((t) => {
+      const row = document.createElement("tr");
+      this.addCell(row, this.formatDate(t.date));
+      this.addCell(row, t.type);
+      this.addCell(row, t.category || "-");
+
+      // Income is green and expenses are red (done in style.css)
+      const amountCell = this.addCell(row, this.formatMoney(t.amount));
+      amountCell.className = t.type === "Income" ? "income" : "expense";
+
+      this.addCell(row, t.note);
+      rows.appendChild(row);
+    });
+  }
+
+  // Add a cell with some text to a table row and return the cell
+  addCell(row, text) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    row.appendChild(cell);
+    return cell;
   }
 
   // Show the balance, total income, and total spending (FR-8)
