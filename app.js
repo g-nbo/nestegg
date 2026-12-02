@@ -235,6 +235,24 @@ class UIController {
     this.renderSummary();
     this.renderList();
     this.renderCategories();
+    this.renderGoal();
+  }
+
+  // Show the savings goal progress bar and percent (FR-12)
+  renderGoal() {
+    const bar = document.getElementById("goal-progress-bar");
+    const text = document.getElementById("goal-progress-text");
+
+    if (this.goal == null) {
+      bar.style.width = "0%";
+      text.textContent = "No savings goal yet";
+      return;
+    }
+
+    // Round down so it doesn't say 100% before you actually get there
+    const percent = Math.floor(this.goal.getProgress(this.transactionManager.getBalance()));
+    bar.style.width = percent + "%";
+    text.textContent = percent + "% of " + this.formatMoney(this.goal.amount);
   }
 
   // Show every transaction in the table, newest first (FR-5)
