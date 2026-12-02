@@ -232,6 +232,29 @@ class UIController {
 
   // Redraw the summary, list, goal, and category totals
   render() {}
+
+  // Turn a number into a money string like $1,200.00 or -$5.00
+  formatMoney(amount) {
+    const text = "$" + Math.abs(amount).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return amount < 0 ? "-" + text : text;
+  }
+
+  // Turn "2026-10-30" into "10/30/2026"
+  formatDate(date) {
+    const parts = date.split("-");
+    return parts[1] + "/" + parts[2] + "/" + parts[0];
+  }
+
+  // Return today's date as "YYYY-MM-DD" (uses local time, not UTC)
+  getToday() {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return today.getFullYear() + "-" + month + "-" + day;
+  }
 }
 
 
