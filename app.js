@@ -238,6 +238,11 @@ class UIController {
       this.resetForm();
     });
 
+    document.getElementById("save-goal-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.handleSaveGoal();
+    });
+
     // Income has no category, so turn the category box off when Income is picked
     document.getElementById("type-expense").addEventListener("change", () => this.updateCategoryField());
     document.getElementById("type-income").addEventListener("change", () => this.updateCategoryField());
@@ -349,8 +354,35 @@ class UIController {
     this.render();
   }
 
-  // Read the goal form and save the savings goal
-  handleSaveGoal() {}
+  // Read the goal form and save the savings goal. A new goal replaces the old one (FR-11, FR-13)
+  handleSaveGoal() {
+    this.clearErrors(["goal-name", "goal-amount"]);
+    let isValid = true;
+
+    const name = document.getElementById("goal-name").value.trim();
+    if (name === "") {
+      this.showError("goal-name", "Please enter a goal name");
+      isValid = false;
+    } else if (name.length > 30) {
+      this.showError("goal-name", "Goal name can be up to 30 characters");
+      isValid = false;
+    }
+
+    const amountText = document.getElementById("goal-amount").value.trim();
+    const amount = Number(amountText);
+    if (amountText === "" || isNaN(amount) || amount <= 0) {
+      this.showError("goal-amount", "Goal amount must be greater than 0");
+      isValid = false;
+    }
+
+    if (!isValid) {
+      return;
+    }
+
+    this.goal = new SavingsGoal(name, amount);
+    this.storageManager.saveGoal(this.goal);
+    this.render();
+  }
 
   // Check that the form inputs are filled in correctly (FR-3, FR-4)
   validateInputs() {
