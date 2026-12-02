@@ -207,6 +207,7 @@ class UIController {
     this.transactionManager = transactionManager;
     this.storageManager = storageManager;
     this.goal = null;
+    this.editingId = null; // id of the transaction being edited, or null when adding
   }
 
   // Load saved data, set up event listeners, and draw the page
@@ -231,6 +232,12 @@ class UIController {
       this.handleAdd();
     });
 
+    // Cancel stops editing and doesn't change anything
+    document.getElementById("cancel-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.resetForm();
+    });
+
     // Income has no category, so turn the category box off when Income is picked
     document.getElementById("type-expense").addEventListener("change", () => this.updateCategoryField());
     document.getElementById("type-income").addEventListener("change", () => this.updateCategoryField());
@@ -239,7 +246,8 @@ class UIController {
     this.render();
   }
 
-  // Read the form and add a new transaction
+  // Read the form and add a new transaction.
+  // If we're editing, save the changes to that transaction instead.
   handleAdd() {
     if (!this.validateInputs()) {
       return;
@@ -253,15 +261,53 @@ class UIController {
       category: document.getElementById("category").value,
       note: document.getElementById("note").value.trim(),
     };
-    this.transactionManager.add(data);
+
+    if (this.editingId == null) {
+      this.transactionManager.add(data);
+    } else {
+      this.transactionManager.update(this.editingId, data);
+    }
 
     this.storageManager.saveTransactions(this.transactionManager.getAll());
     this.resetForm();
     this.render();
   }
 
-  // Clear the form so it's ready for the next transaction
+  // Put a transaction into the form so the user can change it (FR-6)
+  handleEdit(id) {
+    const t = this.transactionManager.getAll().find((item) => item.id === id);
+    if (!t) {
+      return;
+    }
+
+    this.resetForm();
+    this.editingId = id;
+
+    document.getElementById("type-income").checked = t.type === "Income";
+    document.getElementById("type-expense").checked = t.type === "Expense";
+    document.getElementById("amount").value = t.amount.toFixed(2);
+    document.getElementById("date").value = t.date;
+    this.updateCategoryField();
+    document.getElementById("category").value = t.category;
+    document.getElementById("note").value = t.note;
+
+    // The type can't be changed when editing (FR-6)
+    document.getElementById("type-income").disabled = true;
+    document.getElementById("type-expense").disabled = true;
+
+    document.getElementById("add-btn").textContent = "Save";
+    document.getElementById("cancel-btn").hidden = false;
+    document.getElementById("amount").focus();
+  }
+
+  // Clear the form so it's ready for the next transaction (also stops editing)
   resetForm() {
+    this.editingId = null;
+    document.getElementById("add-btn").textContent = "Add";
+    document.getElementById("cancel-btn").hidden = true;
+    document.getElementById("type-income").disabled = false;
+    document.getElementById("type-expense").disabled = false;
+
     this.clearErrors(["amount", "date", "category"]);
     document.getElementById("type-expense").checked = true;
     document.getElementById("amount").value = "";
@@ -293,6 +339,12 @@ class UIController {
     }
 
     this.transactionManager.remove(id);
+
+    // If we were editing this one, stop editing it
+    if (this.editingId === id) {
+      this.resetForm();
+    }
+
     this.storageManager.saveTransactions(this.transactionManager.getAll());
     this.render();
   }
@@ -412,6 +464,11 @@ class UIController {
       this.addCell(row, t.note);
 
       const buttonCell = document.createElement("td");
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => this.handleEdit(t.id));
+      buttonCell.appendChild(editBtn);
+
       const deleteBtn = document.createElement("button");
       deleteBtn.textContent = "Delete";
       deleteBtn.addEventListener("click", () => this.handleDelete(t.id));
