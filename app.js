@@ -286,8 +286,16 @@ class UIController {
   // Edit an existing transaction
   handleEdit(id) {}
 
-  // Delete a transaction
-  handleDelete(id) {}
+  // Ask "Are you sure?" and then delete the transaction (FR-7)
+  handleDelete(id) {
+    if (!confirm("Are you sure?")) {
+      return;
+    }
+
+    this.transactionManager.remove(id);
+    this.storageManager.saveTransactions(this.transactionManager.getAll());
+    this.render();
+  }
 
   // Read the goal form and save the savings goal
   handleSaveGoal() {}
@@ -402,6 +410,14 @@ class UIController {
       amountCell.className = t.type === "Income" ? "income" : "expense";
 
       this.addCell(row, t.note);
+
+      const buttonCell = document.createElement("td");
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "Delete";
+      deleteBtn.addEventListener("click", () => this.handleDelete(t.id));
+      buttonCell.appendChild(deleteBtn);
+      row.appendChild(buttonCell);
+
       rows.appendChild(row);
     });
   }
