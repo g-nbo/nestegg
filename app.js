@@ -203,6 +203,7 @@ class StorageManager {
 // ==============================
 
 class UIController {
+  // Keep the managers and start with no goal and nothing being edited
   constructor(transactionManager, storageManager) {
     this.transactionManager = transactionManager;
     this.storageManager = storageManager;
