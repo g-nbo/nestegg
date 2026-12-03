@@ -334,9 +334,6 @@ class UIController {
     }
   }
 
-  // Edit an existing transaction
-  handleEdit(id) {}
-
   // Ask "Are you sure?" and then delete the transaction (FR-7)
   handleDelete(id) {
     if (!confirm("Are you sure?")) {
