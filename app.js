@@ -203,35 +203,370 @@ class StorageManager {
 // ==============================
 
 class UIController {
+  // Keep the managers and start with no goal and nothing being edited
   constructor(transactionManager, storageManager) {
     this.transactionManager = transactionManager;
     this.storageManager = storageManager;
     this.goal = null;
+    this.editingId = null; // id of the transaction being edited, or null when adding
   }
 
   // Load saved data, set up event listeners, and draw the page
-  init() {}
+  init() {
+    // Load saved transactions (FR-15)
+    const savedTransactions = this.storageManager.loadTransactions();
+    savedTransactions.forEach((t) => {
+      this.transactionManager.add(t);
+    });
 
-  // Read the form and add a new transaction
-  handleAdd() {}
+    // Load the saved goal and put it back in the goal form
+    const savedGoal = this.storageManager.loadGoal();
+    if (savedGoal != null) {
+      this.goal = new SavingsGoal(savedGoal.name, savedGoal.amount);
+      document.getElementById("goal-name").value = this.goal.name;
+      document.getElementById("goal-amount").value = this.goal.amount;
+    }
 
-  // Edit an existing transaction
-  handleEdit(id) {}
+    // preventDefault stops the page from reloading if the button is inside a <form>
+    document.getElementById("add-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.handleAdd();
+    });
 
-  // Delete a transaction
-  handleDelete(id) {}
+    // Cancel stops editing and doesn't change anything
+    document.getElementById("cancel-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.resetForm();
+    });
 
-  // Read the goal form and save the savings goal
-  handleSaveGoal() {}
+    document.getElementById("save-goal-btn").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.handleSaveGoal();
+    });
 
-  // Check that the form inputs are filled in correctly
-  validateInputs() {}
+    // Income has no category, so turn the category box off when Income is picked
+    document.getElementById("type-expense").addEventListener("change", () => this.updateCategoryField());
+    document.getElementById("type-income").addEventListener("change", () => this.updateCategoryField());
+
+    this.resetForm();
+    this.render();
+  }
+
+  // Read the form and add a new transaction.
+  // If we're editing, save the changes to that transaction instead.
+  handleAdd() {
+    if (!this.validateInputs()) {
+      return;
+    }
+
+    const data = {
+      id: String(Date.now()),
+      type: this.getType(),
+      amount: Number(document.getElementById("amount").value),
+      date: document.getElementById("date").value,
+      category: document.getElementById("category").value,
+      note: document.getElementById("note").value.trim(),
+    };
+
+    if (this.editingId == null) {
+      this.transactionManager.add(data);
+    } else {
+      this.transactionManager.update(this.editingId, data);
+    }
+
+    this.storageManager.saveTransactions(this.transactionManager.getAll());
+    this.resetForm();
+    this.render();
+  }
+
+  // Put a transaction into the form so the user can change it (FR-6)
+  handleEdit(id) {
+    const t = this.transactionManager.getAll().find((item) => item.id === id);
+    if (!t) {
+      return;
+    }
+
+    this.resetForm();
+    this.editingId = id;
+
+    document.getElementById("type-income").checked = t.type === "Income";
+    document.getElementById("type-expense").checked = t.type === "Expense";
+    document.getElementById("amount").value = t.amount.toFixed(2);
+    document.getElementById("date").value = t.date;
+    this.updateCategoryField();
+    document.getElementById("category").value = t.category;
+    document.getElementById("note").value = t.note;
+
+    // The type can't be changed when editing (FR-6)
+    document.getElementById("type-income").disabled = true;
+    document.getElementById("type-expense").disabled = true;
+
+    document.getElementById("add-btn").textContent = "Save";
+    document.getElementById("cancel-btn").hidden = false;
+    document.getElementById("amount").focus();
+  }
+
+  // Clear the form so it's ready for the next transaction (also stops editing)
+  resetForm() {
+    this.editingId = null;
+    document.getElementById("add-btn").textContent = "Add";
+    document.getElementById("cancel-btn").hidden = true;
+    document.getElementById("type-income").disabled = false;
+    document.getElementById("type-expense").disabled = false;
+
+    this.clearErrors(["amount", "date", "category"]);
+    document.getElementById("type-expense").checked = true;
+    document.getElementById("amount").value = "";
+    document.getElementById("date").value = this.getToday(); // date starts as today
+    document.getElementById("category").value = "";
+    document.getElementById("note").value = "";
+    this.updateCategoryField();
+  }
+
+  // Turn the category box off for income and on for expenses
+  updateCategoryField() {
+    const category = document.getElementById("category");
+    if (this.getType() === "Income") {
+      category.value = "";
+      category.disabled = true;
+      this.clearErrors(["category"]);
+    } else {
+      category.disabled = false;
+    }
+  }
+
+  // Ask "Are you sure?" and then delete the transaction (FR-7)
+  handleDelete(id) {
+    if (!confirm("Are you sure?")) {
+      return;
+    }
+
+    this.transactionManager.remove(id);
+
+    // If we were editing this one, stop editing it
+    if (this.editingId === id) {
+      this.resetForm();
+    }
+
+    this.storageManager.saveTransactions(this.transactionManager.getAll());
+    this.render();
+  }
+
+  // Read the goal form and save the savings goal. A new goal replaces the old one (FR-11, FR-13)
+  handleSaveGoal() {
+    this.clearErrors(["goal-name", "goal-amount"]);
+    let isValid = true;
+
+    const name = document.getElementById("goal-name").value.trim();
+    if (name === "") {
+      this.showError("goal-name", "Please enter a goal name");
+      isValid = false;
+    } else if (name.length > 30) {
+      this.showError("goal-name", "Goal name can be up to 30 characters");
+      isValid = false;
+    }
+
+    const amountText = document.getElementById("goal-amount").value.trim();
+    const amount = Number(amountText);
+    if (amountText === "" || isNaN(amount) || amount <= 0) {
+      this.showError("goal-amount", "Goal amount must be greater than 0");
+      isValid = false;
+    }
+
+    if (!isValid) {
+      return;
+    }
+
+    this.goal = new SavingsGoal(name, amount);
+    this.storageManager.saveGoal(this.goal);
+    this.render();
+  }
+
+  // Check that the form inputs are filled in correctly (FR-3, FR-4)
+  validateInputs() {
+    this.clearErrors(["amount", "date", "category"]);
+    let isValid = true;
+
+    const amountText = document.getElementById("amount").value.trim();
+    const amount = Number(amountText);
+    if (amountText === "") {
+      this.showError("amount", "Please enter an amount");
+      isValid = false;
+    } else if (isNaN(amount)) {
+      this.showError("amount", "Amount must be a number");
+      isValid = false;
+    } else if (amount <= 0) {
+      this.showError("amount", "Amount must be greater than 0");
+      isValid = false;
+    } else if (amountText.includes(".") && amountText.split(".")[1].length > 2) {
+      this.showError("amount", "Amount can only have 2 decimal places");
+      isValid = false;
+    }
+
+    if (document.getElementById("date").value === "") {
+      this.showError("date", "Please pick a date");
+      isValid = false;
+    }
+
+    // Only expenses need a category
+    if (this.getType() === "Expense" && document.getElementById("category").value === "") {
+      this.showError("category", "Please pick a category");
+      isValid = false;
+    }
+
+    return isValid;
+  }
 
   // Show an error message under the field that has the problem
-  showError(field, message) {}
+  showError(field, message) {
+    const input = document.getElementById(field);
+    input.classList.add("input-error");
+
+    const error = document.createElement("p");
+    error.id = field + "-error";
+    error.className = "error-message";
+    error.textContent = message;
+    input.after(error);
+  }
+
+  // Remove the error messages and red boxes from these fields
+  clearErrors(fields) {
+    fields.forEach((field) => {
+      document.getElementById(field).classList.remove("input-error");
+      const error = document.getElementById(field + "-error");
+      if (error) {
+        error.remove();
+      }
+    });
+  }
+
+  // Return "Income" or "Expense" depending on which radio button is picked
+  getType() {
+    return document.getElementById("type-income").checked ? "Income" : "Expense";
+  }
 
   // Redraw the summary, list, goal, and category totals
-  render() {}
+  render() {
+    this.renderSummary();
+    this.renderList();
+    this.renderCategories();
+    this.renderGoal();
+  }
+
+  // Show the savings goal progress bar and percent (FR-12)
+  renderGoal() {
+    const bar = document.getElementById("goal-progress-bar");
+    const text = document.getElementById("goal-progress-text");
+
+    if (this.goal == null) {
+      bar.style.width = "0%";
+      text.textContent = "No savings goal yet";
+      return;
+    }
+
+    // Round down so it doesn't say 100% before you actually get there
+    const percent = Math.floor(this.goal.getProgress(this.transactionManager.getBalance()));
+    bar.style.width = percent + "%";
+    text.textContent = percent + "% of " + this.formatMoney(this.goal.amount);
+  }
+
+  // Show every transaction in the table, newest first (FR-5)
+  renderList() {
+    const rows = document.getElementById("transaction-rows");
+    rows.innerHTML = "";
+
+    const transactions = this.transactionManager.getAll();
+    if (transactions.length === 0) {
+      rows.innerHTML = '<tr><td colspan="6">No transactions yet</td></tr>';
+      return;
+    }
+
+    transactions.forEach((t) => {
+      const row = document.createElement("tr");
+      this.addCell(row, this.formatDate(t.date));
+      this.addCell(row, t.type);
+      this.addCell(row, t.category || "-");
+
+      // Income is green and expenses are red (done in style.css)
+      const amountCell = this.addCell(row, this.formatMoney(t.amount));
+      amountCell.className = t.type === "Income" ? "income" : "expense";
+
+      this.addCell(row, t.note);
+
+      const buttonCell = document.createElement("td");
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => this.handleEdit(t.id));
+      buttonCell.appendChild(editBtn);
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "Delete";
+      deleteBtn.addEventListener("click", () => this.handleDelete(t.id));
+      buttonCell.appendChild(deleteBtn);
+      row.appendChild(buttonCell);
+
+      rows.appendChild(row);
+    });
+  }
+
+  // Add a cell with some text to a table row and return the cell
+  addCell(row, text) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    row.appendChild(cell);
+    return cell;
+  }
+
+  // Show the balance, total income, and total spending (FR-8)
+  renderSummary() {
+    document.getElementById("balance").textContent = this.formatMoney(this.transactionManager.getBalance());
+    document.getElementById("total-income").textContent = this.formatMoney(this.transactionManager.getTotalIncome());
+    document.getElementById("total-spending").textContent = this.formatMoney(this.transactionManager.getTotalSpending());
+  }
+
+  // Show how much was spent in each category, even the ones at $0.00 (FR-9)
+  renderCategories() {
+    const list = document.getElementById("category-totals");
+    list.innerHTML = "";
+
+    const totals = this.transactionManager.getCategoryTotals();
+    for (const category in totals) {
+      const item = document.createElement("li");
+
+      const name = document.createElement("span");
+      name.textContent = category;
+
+      const amount = document.createElement("span");
+      amount.textContent = this.formatMoney(totals[category]);
+
+      item.appendChild(name);
+      item.appendChild(amount);
+      list.appendChild(item);
+    }
+  }
+
+  // Turn a number into a money string like $1,200.00 or -$5.00
+  formatMoney(amount) {
+    const text = "$" + Math.abs(amount).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return amount < 0 ? "-" + text : text;
+  }
+
+  // Turn "2026-10-30" into "10/30/2026"
+  formatDate(date) {
+    const parts = date.split("-");
+    return parts[1] + "/" + parts[2] + "/" + parts[0];
+  }
+
+  // Return today's date as "YYYY-MM-DD" (uses local time, not UTC)
+  getToday() {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return today.getFullYear() + "-" + month + "-" + day;
+  }
 }
 
 
