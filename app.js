@@ -368,11 +368,19 @@ class UIController {
 
     const amountText = document.getElementById("goal-amount").value.trim();
     const amount = Number(amountText);
-    if (amountText === "" || isNaN(amount) || amount <= 0) {
+
+    if (amountText === "" || !Number.isFinite(amount) || amount <= 0) {
       this.showError("goal-amount", "Goal amount must be greater than 0");
+      isValid = false;
+    } else if (
+      amountText.includes(".") &&
+      amountText.split(".")[1].length > 2
+    ) {
+      this.showError("goal-amount", "Goal amount can only have 2 decimal places");
       isValid = false;
     }
 
+    // Stop if any input is invalid
     if (!isValid) {
       return;
     }

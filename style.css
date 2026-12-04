@@ -36,6 +36,36 @@ h2 {
   padding-bottom: 4px;
 }
 
+/* Add Transaction form */
+#add-transaction > label {
+  display: block;
+  margin-top: 12px;
+  margin-bottom: 5px;
+}
+
+/* Keep Expense and Income on the same line */
+#add-transaction > label:nth-of-type(1),
+#add-transaction > label:nth-of-type(2) {
+  display: inline-block;
+  margin-top: 5px;
+  margin-right: 15px;
+}
+
+/* Arrange input fields vertically */
+#add-transaction > input,
+#add-transaction > select {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  padding: 7px;
+  box-sizing: border-box;
+}
+
+/* Space above Add and Cancel buttons */
+#add-transaction > button {
+  margin-top: 12px;
+}
+
 /* Red box and message when an input is wrong */
 .input-error {
   border: 2px solid #c0392b;
@@ -56,17 +86,78 @@ h2 {
   color: #c0392b;
 }
 
-/* Savings goal progress bar (the JS sets the width) */
+/* ==============================
+   Savings Goal
+   ============================== */
+
+/* Place labels above their input fields */
+#savings-goal > label {
+  display: block;
+  font-weight: bold;
+  margin-top: 14px;
+  margin-bottom: 6px;
+}
+
+/* Savings Goal input fields */
+#savings-goal > input {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  padding: 10px;
+  border: 1px solid var(--ksu-gray);
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+/* Highlight selected inputs */
+#savings-goal > input:focus {
+  outline: 2px solid var(--ksu-gold);
+  outline-offset: 1px;
+}
+
+/* Show invalid input with a red border */
+#savings-goal > input.input-error {
+  border: 2px solid #c0392b;
+}
+
+/* Save Goal button */
+#save-goal-btn {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 18px;
+  padding: 11px 16px;
+  background-color: var(--ksu-gold);
+  color: var(--ksu-black);
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#save-goal-btn:hover {
+  background-color: #e6ad00;
+}
+
+/* Savings goal progress bar (JS sets the width) */
 .progress {
   background-color: var(--ksu-gray);
   height: 16px;
+  max-width: 420px;
   border-radius: 8px;
   overflow: hidden;
-  margin-top: 12px;
+  margin-top: 20px;
 }
 
 #goal-progress-bar {
   background-color: var(--ksu-gold);
   height: 100%;
   width: 0%;
+}
+
+/* Progress percentage text */
+#goal-progress-text {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: bold;
 }
